@@ -75,6 +75,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .tinfo b{display:block;font-weight:400;font-size:22px}
 .tinfo small{font-size:15px;color:#6b7b5a}
 .tact{flex:none;min-width:92px;min-height:44px;padding:8px 14px;border-radius:14px;font-size:18px;background:#4cb944;color:#fff;box-shadow:0 4px 0 #2f7d2a}
+.ver{margin:12px 4px 0;font-size:13px;color:#8a9a78;text-align:right}
 .tact.buy{background:var(--gold);color:#5a3b00;box-shadow:0 4px 0 #b0710b}
 .tact.cur{background:#eef2e8;color:#5b6b4a;box-shadow:none;cursor:default}
 .tact[disabled]:not(.cur){filter:grayscale(.8);opacity:.8;cursor:default}
@@ -105,6 +106,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <div class="sheet" role="dialog" aria-label="Themes">
     <div class="sheet-head"><h2>Themes</h2><button class="close" id="tclose" aria-label="Close themes">&times;</button></div>
     <div id="tlist"></div>
+    <div class="ver">Version 2026.12.13</div>
   </div>
 </div>
 <div class="screen hidden" id="over">
@@ -139,7 +141,11 @@ const small=Math.min(innerWidth,innerHeight)<700;
 sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);
 Object.assign(sun.shadow.camera,{left:-17,right:17,top:21,bottom:-21,near:1,far:70});
 sun.shadow.bias=-0.0015;scene.add(sun,sun.target);
-function resize(){const w=cv.clientWidth||innerWidth,h=cv.clientHeight||innerHeight,a=w/h;let vw,vh;if(a<1){vw=10.6;vh=vw/a;LOOK=4}else{vh=13;vw=vh*a;LOOK=1.5}
+const standalone=navigator.standalone===true||!!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+function resize(){
+  if(standalone&&window.screen){const port=innerHeight>=innerWidth,a1=Math.max(screen.width,screen.height),a2=Math.min(screen.width,screen.height);
+    const H=Math.max(port?a1:a2,innerHeight),W=Math.max(port?a2:a1,innerWidth);cv.style.width=W+'px';cv.style.height=H+'px'}
+  const w=cv.clientWidth||innerWidth,h=cv.clientHeight||innerHeight,a=w/h;let vw,vh;if(a<1){vw=10.6;vh=vw/a;LOOK=4}else{vh=13;vw=vh*a;LOOK=1.5}
   Object.assign(cam,{left:-vw/2,right:vw/2,top:vh/2,bottom:-vh/2});cam.updateProjectionMatrix();renderer.setSize(w,h,false)}
 addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,300));
 if(window.ResizeObserver)new ResizeObserver(resize).observe(cv);resize();
@@ -303,16 +309,23 @@ function buildChar(i){const m=player.model;while(m.children.length)m.remove(m.ch
 const eagle=new T.Group(),flaps=[],legs=[];eagle.visible=false;scene.add(eagle);
 function buildGrabber(){while(eagle.children.length)eagle.remove(eagle.children[0]);flaps.length=0;legs.length=0;eagle.rotation.set(0,0,0);
   if(TH.snow){const fur='#3b2a20',horn='#d9c7a3';
-    box(eagle,.9,.9,.7,fur,0,-.2,0);box(eagle,.6,.55,.55,'#4a3426',0,.7,.12);box(eagle,.3,.06,.04,'#ffffff',0,.76,.4,false);box(eagle,.12,.26,.04,'#d23b4b',0,.5,.41,false);
-    for(const s of[-1,1]){box(eagle,.12,.3,.12,horn,s*.2,1.22,.1);box(eagle,.12,.12,.3,horn,s*.27,1.48,0);box(eagle,.1,.22,.1,horn,s*.3,1.5,-.18);
-      box(eagle,.11,.08,.03,eyeMat,s*.13,.96,.4,false);const lg=new T.Group();box(lg,.24,.4,.24,'#2a1d16',0,-.4,0);box(lg,.26,.08,.28,'#111',0,-.46,.02);lg.position.set(s*.22,-.2,0);eagle.add(lg);legs.push(lg);
+    box(eagle,.9,.9,.7,fur,0,-.2,0);
+    const hd=new T.Group();hd.position.set(0,.7,.12);eagle.add(hd);
+    box(hd,.6,.55,.55,'#4a3426',0,0,0);box(hd,.48,.38,.03,'#8a3a2c',0,.06,.285,false);
+    box(hd,.34,.06,.03,'#ffffff',0,.12,.31,false);box(hd,.13,.34,.04,'#e0405a',0,-.2,.31,false);
+    for(const s of[-1,1]){
+      box(hd,.12,.3,.12,horn,s*.2,.52,-.02);box(hd,.12,.12,.3,horn,s*.27,.78,-.12);box(hd,.1,.22,.1,horn,s*.3,.8,-.3);
+      box(hd,.14,.11,.03,eyeMat,s*.12,.27,.3,false);box(hd,.05,.07,.02,'#2a0a05',s*.12,.28,.318,false);
+      const br=box(hd,.19,.05,.04,'#1c120c',s*.13,.4,.3,false);br.rotation.z=s*-.35;box(hd,.05,.09,.03,'#ffffff',s*.12,.05,.31,false);
+      const lg=new T.Group();box(lg,.24,.4,.24,'#2a1d16',0,-.4,0);box(lg,.26,.08,.28,'#111',0,-.46,.02);lg.position.set(s*.22,-.2,0);eagle.add(lg);legs.push(lg);
       const a=new T.Group();box(a,.22,.6,.22,fur,0,-.6,0);box(a,.24,.08,.24,'#111',0,-.66,0);if(s>0)for(const d of[-.05,0,.05])box(a,.03,.7,.03,'#8b6b4a',d,-1.05,.1);
       a.position.set(s*.56,.55,0);eagle.add(a);flaps.push(a)}
+    hd.rotation.x=-.5;
     eagle.userData.axis='x'}
   else{box(eagle,1,.5,1.6,'#5b4430',0,0,0);box(eagle,.6,.55,.6,'#f4f1ea',0,.15,.9);box(eagle,.24,.18,.3,'#f5b82e',0,.2,1.3);box(eagle,.6,.1,.5,'#f4f1ea',0,.2,-.95);
     for(const s of[-1,1]){const w=new T.Group();box(w,1.8,.1,.8,'#47331f',s*.9,0,0);w.position.set(s*.45,.32,0);eagle.add(w);flaps.push(w)}
     eagle.userData.axis='z'}
-  eagle.scale.setScalar(1.25)}
+  eagle.scale.setScalar(TH.snow?1.4:1.25)}
 const SN=420,snowPos=new Float32Array(SN*3);for(let i=0;i<SN;i++){snowPos[i*3]=rand(-15,15);snowPos[i*3+1]=rand(0,16);snowPos[i*3+2]=rand(-26,12)}
 const snowGeo=new T.BufferGeometry();snowGeo.setAttribute('position',new T.BufferAttribute(snowPos,3));
 const snow=new T.Points(snowGeo,new T.PointsMaterial({color:0xffffff,size:4*renderer.getPixelRatio(),sizeAttenuation:false,transparent:true,opacity:.9,depthWrite:false}));
@@ -455,8 +468,8 @@ function update(dt){
     dying.t+=dt;const t=dying.t;
     if(dying.kind==='water'){player.y-=dt*1.6;if(player.y<-.9)player.g.visible=false}
     if(dying.kind==='eagle'&&eagle.userData.axis==='x'){ // Krampus runs in on foot, a bit slower than the eagle's swoop
-      const A=.6,sw=Math.sin(t*24)*.7,y=.83+Math.abs(Math.sin(t*24))*.12;
-      flaps.forEach((f,i)=>f.rotation.x=i?sw:-sw);legs.forEach((l,i)=>l.rotation.x=i?-sw:sw);eagle.rotation.x=.22;
+      const A=.6,sw=Math.sin(t*24)*.7,y=.92+Math.abs(Math.sin(t*24))*.12;
+      flaps.forEach((f,i)=>f.rotation.x=i?sw:-sw);legs.forEach((l,i)=>l.rotation.x=i?-sw:sw);eagle.rotation.x=.08;
       if(t<A)eagle.position.set(dying.sx,y,lerp(dying.sz-14,dying.sz-.6,t/A));
       else{eagle.position.set(dying.sx,y,lerp(dying.sz-.6,dying.sz+16,(t-A)/1.3));player.x=dying.sx;player.y=y+.1;player.z=eagle.position.z+.75}
       const st=Math.floor(t*8);if(st!==dying.step){dying.step=st;noise(.05,.12,380)}}
