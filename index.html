@@ -300,12 +300,12 @@ function removeLane(L){scene.remove(L.g);if(L.lamps)L.lamps.forEach(l=>l.materia
 const player={g:new T.Group(),body:new T.Group(),model:new T.Group(),row:0,x:0,z:0,y:0,hop:null,log:null,off:0,queue:[],squash:0,crouch:false};
 player.g.add(player.body);player.body.add(player.model);player.model.scale.setScalar(1.12);scene.add(player.g);
 function buildChar(i){const m=player.model;while(m.children.length)m.remove(m.children[0]);for(const p of CHARS[i].parts)box(m,...p)}
-const eagle=new T.Group(),flaps=[];eagle.visible=false;scene.add(eagle);
-function buildGrabber(){while(eagle.children.length)eagle.remove(eagle.children[0]);flaps.length=0;
+const eagle=new T.Group(),flaps=[],legs=[];eagle.visible=false;scene.add(eagle);
+function buildGrabber(){while(eagle.children.length)eagle.remove(eagle.children[0]);flaps.length=0;legs.length=0;eagle.rotation.set(0,0,0);
   if(TH.snow){const fur='#3b2a20',horn='#d9c7a3';
     box(eagle,.9,.9,.7,fur,0,-.2,0);box(eagle,.6,.55,.55,'#4a3426',0,.7,.12);box(eagle,.3,.06,.04,'#ffffff',0,.76,.4,false);box(eagle,.12,.26,.04,'#d23b4b',0,.5,.41,false);
     for(const s of[-1,1]){box(eagle,.12,.3,.12,horn,s*.2,1.22,.1);box(eagle,.12,.12,.3,horn,s*.27,1.48,0);box(eagle,.1,.22,.1,horn,s*.3,1.5,-.18);
-      box(eagle,.11,.08,.03,eyeMat,s*.13,.96,.4,false);box(eagle,.24,.4,.24,'#2a1d16',s*.22,-.6,0);box(eagle,.26,.08,.28,'#111',s*.22,-.66,.02);
+      box(eagle,.11,.08,.03,eyeMat,s*.13,.96,.4,false);const lg=new T.Group();box(lg,.24,.4,.24,'#2a1d16',0,-.4,0);box(lg,.26,.08,.28,'#111',0,-.46,.02);lg.position.set(s*.22,-.2,0);eagle.add(lg);legs.push(lg);
       const a=new T.Group();box(a,.22,.6,.22,fur,0,-.6,0);box(a,.24,.08,.24,'#111',0,-.66,0);if(s>0)for(const d of[-.05,0,.05])box(a,.03,.7,.03,'#8b6b4a',d,-1.05,.1);
       a.position.set(s*.56,.55,0);eagle.add(a);flaps.push(a)}
     eagle.userData.axis='x'}
@@ -375,12 +375,12 @@ function land(){
   if(L.coin&&!L.coin.got&&L.coin.col===Math.round(player.x)){L.coin.got=true;coins++;runCoins++;store.set('coins',coins);ui();sfx.coin();fx.push({m:L.coin.m,t:0})}
   if(player.queue.length)tryHop(player.queue.shift())}
 function die(kind){
-  if(state!=='play')return;state='dying';dying={kind,t:0,end:kind==='eagle'?1.7:1.1};player.hop=null;player.queue=[];
+  if(state!=='play')return;state='dying';dying={kind,t:0,end:kind==='eagle'?(TH.snow?2:1.7):1.1};player.hop=null;player.queue=[];
   const cols=CHARS[charIdx].parts.slice(0,6).map(p=>p[3]);
   if(kind==='car'){player.body.scale.set(1.4,.14,1.4);sfx.splat()}
   else if(kind==='train'){burst(cols,player.x,.4,player.z,22,3);player.g.visible=false;sfx.splat()}
   else if(kind==='water'){burst(['#ffffff','#bfeaff','#7fd3f7'],player.x,-.2,player.z,16,1.4);sfx.splash()}
-  else{eagle.visible=true;dying.sx=player.x;dying.sz=player.z;sfx.eagle()}}
+  else{eagle.visible=true;dying.sx=player.x;dying.sz=player.z;if(TH.snow){tone(120,.5,'sawtooth',.06,70)}else sfx.eagle()}}
 function gameOver(){
   state='over';overAt=performance.now();const nb=maxRow>best;if(nb){best=maxRow;store.set('best',best)}
   $('otitle').textContent=TH.titles[dying.kind]||{car:'Splat!',train:'Choo choo!',water:'Splash!',eagle:'Too slow!'}[dying.kind];
@@ -454,7 +454,13 @@ function update(dt){
   else if(state==='dying'){
     dying.t+=dt;const t=dying.t;
     if(dying.kind==='water'){player.y-=dt*1.6;if(player.y<-.9)player.g.visible=false}
-    if(dying.kind==='eagle'){
+    if(dying.kind==='eagle'&&eagle.userData.axis==='x'){ // Krampus runs in on foot, a bit slower than the eagle's swoop
+      const A=.6,sw=Math.sin(t*24)*.7,y=.83+Math.abs(Math.sin(t*24))*.12;
+      flaps.forEach((f,i)=>f.rotation.x=i?sw:-sw);legs.forEach((l,i)=>l.rotation.x=i?-sw:sw);eagle.rotation.x=.22;
+      if(t<A)eagle.position.set(dying.sx,y,lerp(dying.sz-14,dying.sz-.6,t/A));
+      else{eagle.position.set(dying.sx,y,lerp(dying.sz-.6,dying.sz+16,(t-A)/1.3));player.x=dying.sx;player.y=y+.1;player.z=eagle.position.z+.75}
+      const st=Math.floor(t*8);if(st!==dying.step){dying.step=st;noise(.05,.12,380)}}
+    else if(dying.kind==='eagle'){
       const a=Math.min(1,t/.45),wf=Math.sin(t*22)*.5;flaps.forEach((f,i)=>f.rotation[eagle.userData.axis]=(i?wf:-wf));
       if(t<.45)eagle.position.set(dying.sx,lerp(5,.6,a),lerp(dying.sz-14,dying.sz,a));
       else{const b=(t-.45)/1.1;eagle.position.set(dying.sx,lerp(.6,7,b),lerp(dying.sz,dying.sz+16,b));player.x=eagle.position.x;player.y=eagle.position.y-.7;player.z=eagle.position.z}
