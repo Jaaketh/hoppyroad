@@ -25,6 +25,8 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#86bb49;overscroll-behavior:none}
 body{font-family:'Lilita One','Arial Rounded MT Bold','Trebuchet MS',system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
 canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100lvh;display:block;touch-action:none}
+@media (display-mode: standalone){canvas{height:calc(100vh + env(safe-area-inset-top))}}
+:root.sa .screen{bottom:auto;height:var(--appH)}
 .hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 16px) 0 calc(env(safe-area-inset-left) + 16px);pointer-events:none;text-shadow:0 3px 0 var(--shade)}
 #score{font-size:56px;line-height:1}
 #best{font-size:17px;margin-top:2px}
@@ -106,7 +108,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <div class="sheet" role="dialog" aria-label="Themes">
     <div class="sheet-head"><h2>Themes</h2><button class="close" id="tclose" aria-label="Close themes">&times;</button></div>
     <div id="tlist"></div>
-    <div class="ver">Version 2026.12.13</div>
+    <div class="ver" id="ver"></div>
   </div>
 </div>
 <div class="screen hidden" id="over">
@@ -121,6 +123,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
+const APPV='2026.12.13b';
 const T=THREE,PI=Math.PI,COLS=4,RANGE=18,P=RANGE*2,HOP=0.12,MENU_ROT=-2.6;
 const $=id=>document.getElementById(id);
 const rand=(a,b)=>a+Math.random()*(b-a),randInt=(a,b)=>Math.floor(rand(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -143,8 +146,9 @@ Object.assign(sun.shadow.camera,{left:-17,right:17,top:21,bottom:-21,near:1,far:
 sun.shadow.bias=-0.0015;scene.add(sun,sun.target);
 const standalone=navigator.standalone===true||!!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
 function resize(){
-  if(standalone&&window.screen){const port=innerHeight>=innerWidth,a1=Math.max(screen.width,screen.height),a2=Math.min(screen.width,screen.height);
-    const H=Math.max(port?a1:a2,innerHeight),W=Math.max(port?a2:a1,innerWidth);cv.style.width=W+'px';cv.style.height=H+'px'}
+  if(standalone&&window.screen){const port=innerHeight>=innerWidth,full=port?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height),gap=full-innerHeight;
+    const H=gap>0&&gap<=64?full:innerHeight;cv.style.width=innerWidth+'px';cv.style.height=H+'px';
+    document.documentElement.classList.add('sa');document.documentElement.style.setProperty('--appH',H+'px')}
   const w=cv.clientWidth||innerWidth,h=cv.clientHeight||innerHeight,a=w/h;let vw,vh;if(a<1){vw=10.6;vh=vw/a;LOOK=4}else{vh=13;vw=vh*a;LOOK=1.5}
   Object.assign(cam,{left:-vw/2,right:vw/2,top:vh/2,bottom:-vh/2});cam.updateProjectionMatrix();renderer.setSize(w,h,false)}
 addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,300));
@@ -365,6 +369,7 @@ function updatePicker(){const c=CHARS[charIdx],locked=!unlocked.includes(charIdx
   $('unlock').classList.toggle('hidden',!locked);$('ulabel').textContent='Unlock for '+c.price;$('unlock').disabled=coins<c.price;
   $('hint').textContent=locked?(coins<c.price?'Collect '+(c.price-coins)+' more coins':'Unlock to play this one'):'Tap to hop · swipe to steer'}
 function reset(){
+  if(updateReady){location.reload();return}
   for(const L of[...lanes.values()])removeLane(L);plan=[];prevType=null;pathCol=0;prevRiverDir=1;
   for(genRow=-12;genRow<=26;genRow++)addLane(genRow);
   Object.assign(player,{row:0,x:0,z:0,y:0,hop:null,log:null,queue:[],squash:0,crouch:false});
@@ -493,6 +498,11 @@ function update(dt){
 }
 let last=performance.now();
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;update(dt);renderer.render(scene,cam)}
+let updateReady=false;$('ver').textContent='Version '+APPV;
+function checkUpdate(){if(location.protocol!=='https:')return;
+  fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const APPV='([^']+)'/);
+    if(m&&m[1]!==APPV){updateReady=true;if(state==='menu')location.reload()}}).catch(()=>{})}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 applyTheme(store.get('themePick',holidays?'xmas':'classic'));reset();requestAnimationFrame(frame);
 window.__hop={applyTheme,reset,input,get state(){return state},get score(){return maxRow},get kind(){return dying&&dying.kind},get coins(){return coins},player,lanes};
 
