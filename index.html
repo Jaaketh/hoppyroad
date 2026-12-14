@@ -26,7 +26,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#86bb49;overscroll-beh
 body{font-family:'Lilita One','Arial Rounded MT Bold','Trebuchet MS',system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
 canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100lvh;display:block;touch-action:none}
 @media (display-mode: standalone){canvas{height:calc(100vh + env(safe-area-inset-top))}}
-:root.sa .screen{bottom:auto;height:var(--appH)}
+:root.sa,:root.sa body{overflow:visible;height:var(--appH)}
+:root.sa canvas,:root.sa .screen{position:absolute;top:0;left:0;right:auto;bottom:auto;width:100%;height:var(--appH)}
+.diag{margin:2px 4px 0;font-size:11px;color:#a3b095;text-align:right;font-family:ui-monospace,Menlo,monospace}
 .hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 16px) 0 calc(env(safe-area-inset-left) + 16px);pointer-events:none;text-shadow:0 3px 0 var(--shade)}
 #score{font-size:56px;line-height:1}
 #best{font-size:17px;margin-top:2px}
@@ -109,6 +111,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
     <div class="sheet-head"><h2>Themes</h2><button class="close" id="tclose" aria-label="Close themes">&times;</button></div>
     <div id="tlist"></div>
     <div class="ver" id="ver"></div>
+    <div class="diag" id="diag"></div>
   </div>
 </div>
 <div class="screen hidden" id="over">
@@ -123,7 +126,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
-const APPV='2026.12.13b';
+const APPV='2026.12.13c';
 const T=THREE,PI=Math.PI,COLS=4,RANGE=18,P=RANGE*2,HOP=0.12,MENU_ROT=-2.6;
 const $=id=>document.getElementById(id);
 const rand=(a,b)=>a+Math.random()*(b-a),randInt=(a,b)=>Math.floor(rand(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -144,7 +147,7 @@ const small=Math.min(innerWidth,innerHeight)<700;
 sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);
 Object.assign(sun.shadow.camera,{left:-17,right:17,top:21,bottom:-21,near:1,far:70});
 sun.shadow.bias=-0.0015;scene.add(sun,sun.target);
-const standalone=navigator.standalone===true||!!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+const standalone=navigator.standalone===true||!!(window.matchMedia&&(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches));
 function resize(){
   if(standalone&&window.screen){const port=innerHeight>=innerWidth,full=port?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height),gap=full-innerHeight;
     const H=gap>0&&gap<=64?full:innerHeight;cv.style.width=innerWidth+'px';cv.style.height=H+'px';
@@ -421,12 +424,13 @@ addEventListener('pointercancel',()=>{down=null;player.crouch=false});
 addEventListener('keydown',e=>{const k={ArrowUp:'f',KeyW:'f',Space:'f',ArrowDown:'b',KeyS:'b',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',Enter:'f'}[e.code];
   if(k){e.preventDefault();if(!e.repeat)input(k)}});
 document.addEventListener('gesturestart',e=>e.preventDefault());
+addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0)},{passive:true});
 const step=s=>{charIdx=(charIdx+s+CHARS.length)%CHARS.length;buildChar(charIdx);if(unlocked.includes(charIdx))store.set('char',charIdx);updatePicker();unlockAudio();sfx.bump()};
 $('prev').addEventListener('click',()=>step(-1));$('next').addEventListener('click',()=>step(1));
 $('unlock').addEventListener('click',()=>{const c=CHARS[charIdx];if(coins<c.price)return;coins-=c.price;unlocked.push(charIdx);store.set('coins',coins);store.set('unlocked',unlocked);store.set('char',charIdx);unlockAudio();sfx.unlock();ui();updatePicker()});
 $('again').addEventListener('click',()=>reset());
 const closeThemes=()=>$('themes').classList.add('hidden');
-$('themeBtn').addEventListener('click',()=>{renderThemes();$('themes').classList.remove('hidden');unlockAudio();sfx.bump()});
+$('themeBtn').addEventListener('click',()=>{renderThemes();diag();$('themes').classList.remove('hidden');unlockAudio();sfx.bump()});
 $('tclose').addEventListener('click',closeThemes);
 $('themes').addEventListener('click',e=>{if(e.target.id==='themes')return closeThemes();
   const u=e.target.closest('[data-use]'),b=e.target.closest('[data-buy]');
@@ -499,6 +503,8 @@ function update(dt){
 let last=performance.now();
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;update(dt);renderer.render(scene,cam)}
 let updateReady=false;$('ver').textContent='Version '+APPV;
+function diag(){const sc=window.screen?Math.max(screen.width,screen.height):0,vv=window.visualViewport?Math.round(visualViewport.height):0;
+  $('diag').textContent=`screen ${sc} \u00b7 window ${innerHeight} \u00b7 vv ${vv} \u00b7 doc ${document.documentElement.clientHeight} \u00b7 game ${cv.clientHeight} \u00b7 ${standalone?'app':'browser'}`}
 function checkUpdate(){if(location.protocol!=='https:')return;
   fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const APPV='([^']+)'/);
     if(m&&m[1]!==APPV){updateReady=true;if(state==='menu')location.reload()}}).catch(()=>{})}
