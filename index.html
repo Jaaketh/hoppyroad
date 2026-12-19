@@ -131,7 +131,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
-const APPV='2026.12.19d';
+const APPV='2026.12.19e';
 const T=THREE,PI=Math.PI,COLS=4,RANGE=18,P=RANGE*2,HOP=0.12,MENU_ROT=-2.6;
 const $=id=>document.getElementById(id);
 const rand=(a,b)=>a+Math.random()*(b-a),randInt=(a,b)=>Math.floor(rand(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -196,7 +196,7 @@ const CHARS=[
    [.26,.045,.05,'#2f7d46',.122,.012,.044,.35],[.3,.045,.045,'#2f7d46',.38,.012,.152,.44],
    [.3,.035,.035,'#2f7d46',.661,.012,.255,.26],[.34,.035,.035,'#2f7d46',.626,.012,.346,.87],[.34,.035,.035,'#2f7d46',.516,.012,.386,1.571],
    [.08,.05,.07,'#f2e6c9',.55,.012,.19,.44],[.07,.04,.05,'#f2e6c9',.82,.012,.296,.26]]}},
- {name:'Rattles',sub:'Skeleton',price:100,pow:'Breaks apart when a car hits him \u00b7 out on the 3rd hit',power:{lives:3},
+ {name:'Rattles',sub:'Skeleton',price:100,pow:'Pulls himself back together 3 times after car hits',power:{lives:4},
   parts:[[.42,.36,.38,'#f1ede3',0,.6,-.04],[.1,.1,.03,'#1c1c20',-.1,.72,-.235],[.1,.1,.03,'#1c1c20',.1,.72,-.235],[.05,.05,.03,'#1c1c20',0,.65,-.235],[.32,.08,.3,'#e6e1d4',0,.52,-.06],[.22,.03,.03,'#1c1c20',0,.56,-.215],[.08,.32,.08,'#f1ede3',0,.2,.02],[.36,.05,.24,'#f1ede3',0,.26,.02],[.36,.05,.24,'#f1ede3',0,.34,.02],[.36,.05,.24,'#f1ede3',0,.42,.02],[.28,.08,.2,'#f1ede3',0,.14,.02],[.07,.14,.07,'#f1ede3',-.1,0,.02],[.07,.14,.07,'#f1ede3',.1,0,.02],[.1,.04,.14,'#f1ede3',-.1,0,-.03],[.1,.04,.14,'#f1ede3',.1,0,-.03],[.06,.26,.06,'#f1ede3',-.24,.2,.02],[.06,.26,.06,'#f1ede3',.24,.2,.02]]},
  {name:'Wisp',sub:'Ghost',price:150,pow:'Cars pass through \u00b7 flies over water',power:{fly:true,passCars:true},alpha:.82,
   parts:[[.5,.5,.46,'#dfe8ff',0,.18,0],[.42,.16,.4,'#dfe8ff',0,.68,0],[.15,.14,.15,'#dfe8ff',-.17,.06,-.08],[.15,.12,.15,'#dfe8ff',0,.08,.1],[.15,.14,.15,'#dfe8ff',.17,.06,-.08],[.1,.16,.12,'#dfe8ff',-.29,.36,0],[.1,.16,.12,'#dfe8ff',.29,.36,0],[.08,.12,.03,'#1c1c20',-.1,.5,-.24],[.08,.12,.03,'#1c1c20',.1,.5,-.24],[.1,.08,.03,'#1c1c20',0,.34,-.24],[.06,.03,.02,'#f7a1b8',-.18,.42,-.24],[.06,.03,.02,'#f7a1b8',.18,.42,-.24]]}
@@ -342,9 +342,9 @@ function buildChar(i){const m=player.model,c=CHARS[i];while(m.children.length)m.
     for(const p of c.wings.parts){const b=box(w,p[0],p[1],p[2],p[3],sd*p[4],p[5],p[6]);if(p[7])b.rotation.y=-sd*p[7]}w.scale.setScalar(c.wings.scale||1);m.add(w);player.wings.push({g:w,s:sd})}}
 const POW=()=>CHARS[charIdx].power||{};
 const bones=[];let lastSafe={row:0,x:0};
-function uiLives(){const max=POW().lives||0,el=$('lives');el.classList.toggle('hidden',!max);
+function uiLives(){const max=Math.max(0,(POW().lives||0)-1),el=$('lives');el.classList.toggle('hidden',!max);
   const H='<svg viewBox="0 0 26 12"><circle cx="4" cy="3.5" r="3"/><circle cx="4" cy="8.5" r="3"/><circle cx="22" cy="3.5" r="3"/><circle cx="22" cy="8.5" r="3"/><rect x="4" y="3.5" width="18" height="5"/></svg>';
-  el.innerHTML=Array.from({length:max},(_,i)=>`<span class="hrt${i<player.lives?' on':''}">${H}</span>`).join('')}
+  el.innerHTML=Array.from({length:max},(_,i)=>`<span class="hrt${i<player.lives-1?' on':''}">${H}</span>`).join('')}
 function breakApart(kind){const P=player;P.broken=1;P.hop=null;P.queue=[];P.log=null;P.model.visible=false;
   const tgt=kind==='water'?lastSafe:{row:P.row,x:Math.round(P.x)};P.respawn=tgt;
   if(kind==='water'){burst(['#ffffff','#bfeaff','#7fd3f7'],P.x,-.2,P.z,12,1.2);sfx.splash()}else{noise(.18,.2,1800);[700,520,380].forEach((f,i)=>tone(f,.06,'square',.04,0,i*.05))}
