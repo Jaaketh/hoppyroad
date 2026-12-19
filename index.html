@@ -131,7 +131,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
-const APPV='2026.12.19c';
+const APPV='2026.12.19d';
 const T=THREE,PI=Math.PI,COLS=4,RANGE=18,P=RANGE*2,HOP=0.12,MENU_ROT=-2.6;
 const $=id=>document.getElementById(id);
 const rand=(a,b)=>a+Math.random()*(b-a),randInt=(a,b)=>Math.floor(rand(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -201,6 +201,8 @@ const CHARS=[
  {name:'Wisp',sub:'Ghost',price:150,pow:'Cars pass through \u00b7 flies over water',power:{fly:true,passCars:true},alpha:.82,
   parts:[[.5,.5,.46,'#dfe8ff',0,.18,0],[.42,.16,.4,'#dfe8ff',0,.68,0],[.15,.14,.15,'#dfe8ff',-.17,.06,-.08],[.15,.12,.15,'#dfe8ff',0,.08,.1],[.15,.14,.15,'#dfe8ff',.17,.06,-.08],[.1,.16,.12,'#dfe8ff',-.29,.36,0],[.1,.16,.12,'#dfe8ff',.29,.36,0],[.08,.12,.03,'#1c1c20',-.1,.5,-.24],[.08,.12,.03,'#1c1c20',.1,.5,-.24],[.1,.08,.03,'#1c1c20',0,.34,-.24],[.06,.03,.02,'#f7a1b8',-.18,.42,-.24],[.06,.03,.02,'#f7a1b8',.18,.42,-.24]]}
 ];
+/* sale: every locked character costs 5 coins for now (delete this line to go back to the listed prices) */
+CHARS.forEach(c=>{if(c.price)c.price=5});
 const BONES=[[.32,.28,.3],[.3,.05,.2],[.3,.05,.2],[.06,.24,.06],[.06,.24,.06],[.06,.18,.06],[.06,.18,.06],[.24,.07,.18]];
 
 /* ---------- world pieces ---------- */
